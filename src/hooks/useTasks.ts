@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import type { TaskRequest, TaskResponse, TaskPatch } from "../utils/types";
-import * as taskService from "../api/taskService";
+import * as taskService from "../api/TaskService";
 
 export function useTasks() {
     const [tasks, setTasks] = useState<TaskResponse[]>([]);
@@ -11,10 +11,12 @@ export function useTasks() {
         setLoading(true);
         setError(null);
         try {
-            const data = await taskService.getAll();
-            setTasks(data);
-        } catch {
-            setError("Erro ao buscar tasks");
+            const tasks = await taskService.getAll();
+            setTasks(tasks);
+        } catch (err) {
+            const errorMessage = err instanceof Error ? err.message : "Erro ao buscar tasks";
+            setError(errorMessage);
+            console.error(errorMessage);
         } finally {
             setLoading(false);
         }
@@ -24,61 +26,65 @@ export function useTasks() {
         setLoading(true);
         setError(null);
         try {
-            await taskService.create(task);
-            await fetchTasks();
-        } catch {
-            setError("Erro ao criar task");
+            const newTask = await taskService.create(task);
+            setTasks((oldTasks) => [...oldTasks, newTask]);
+        } catch (err) {
+            const errorMessage = err instanceof Error ? err.message : "Erro ao criar task";
+            setError(errorMessage);
+            console.error(errorMessage);
         } finally {
             setLoading(false);
         }
-    }, [fetchTasks]);
+    }, []);
 
     const updateTask = useCallback(async (id: number, task: TaskRequest) => {
         setLoading(true);
         setError(null);
         try {
-            await taskService.update(id, task);
-            await fetchTasks();
-        } catch {
-            setError("Erro ao atualizar task");
+            const updatedTask = await taskService.update(id, task);
+            setTasks((oldTasks) => oldTasks.map((t) => (t.id === id ? updatedTask : t)));
+        } catch (err) {
+            const errorMessage = err instanceof Error ? err.message : "Erro ao atualizar task";
+            setError(errorMessage);
+            console.error(errorMessage);
         } finally {
             setLoading(false);
         }
-    }, [fetchTasks]);
+    }, []);
 
-    const updateTaskParcial = useCallback(async (id: number, task: TaskPatch) => {
+    const updateTaskPartial = useCallback(async (id: number, task: TaskPatch) => {
         setLoading(true);
         setError(null);
         try {
-            await taskService.updateParcial(id, task);
-            await fetchTasks();
-        } catch {
-            setError("Erro ao atualizar task");
+            const updatedTask = await taskService.updatePartial(id, task);
+            setTasks((oldTasks) => oldTasks.map((t) => (t.id === id ? updatedTask : t)));
+        } catch (err) {
+            const errorMessage = err instanceof Error ? err.message : "Erro ao atualizar task";
+            setError(errorMessage);
+            console.error(errorMessage);
         } finally {
             setLoading(false);
         }
-    }, [fetchTasks]);
+    }, []);
 
     const deleteTask = useCallback(async (id: number) => {
         setLoading(true);
         setError(null);
         try {
             await taskService.remove(id);
-            await fetchTasks();
-        } catch {
-            setError("Erro ao deletar task");
+            setTasks((oldTasks) => oldTasks.filter((t) => t.id !== id));
+        } catch (err) {
+            const errorMessage = err instanceof Error ? err.message : "Erro ao deletar task";
+            setError(errorMessage);
+            console.error(errorMessage);
         } finally {
             setLoading(false);
         }
-    }, [fetchTasks]);
-
-
+    }, []);
 
     useEffect(() => {
         fetchTasks();
     }, [fetchTasks]);
 
-     return { tasks, loading, error, createTask, fetchTasks, updateTask, updateTaskParcial, deleteTask };
+    return { tasks, loading, error, createTask, fetchTasks, updateTask, updateTaskPartial, deleteTask };
 }
-
-
